@@ -21,10 +21,10 @@ classifiers = [
     "Programming Language :: Python :: 3.14",
     "Typing :: Typed",
 ]
-dependencies = []
-
-[project.scripts]
-place-in-sight = "place_in_sight.cli:main"
+dependencies = [
+    "flask>=3.1.3",
+    "geoclip>=1.3.0",
+]
 
 [project.urls]
 Homepage = "https://github.com/hoverslam/place-in-sight"
@@ -76,7 +76,11 @@ docstring-code-format = true
 [tool.mypy]
 strict = true
 warn_unreachable = true
-files = ["src", "tests"]
+files = ["src"]
+
+[[tool.mypy.overrides]]
+module = ["geoclip", "geoclip.*"]
+ignore_missing_imports = true
 
 # --------------------------------------------------------------------------- #
 # Pytest & coverage

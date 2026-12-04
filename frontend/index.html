@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Place In Sight</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; height: 100vh; display: flex;
+      font-family: Inter, system-ui, sans-serif; color: #0f172a;
+    }
+    #side {
+      width: 320px; flex: none; padding: 24px; display: flex; flex-direction: column; gap: 20px;
+      border-right: 1px solid #e2e8f0; overflow-y: auto;
+    }
+    #map { flex: 1; }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 36px; height: 36px; border-radius: 10px; background: #2563eb;
+      display: flex; align-items: center; justify-content: center; flex: none;
+    }
+    .brand h1 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+    .brand p { margin: 0; font-size: 13px; color: #64748b; }
+
+    #drop {
+      padding: 0; border: 1.5px dashed #cbd5e1; border-radius: 14px; background: #f8fafc;
+      overflow: hidden; cursor: pointer; font: inherit; text-align: left; color: #475569;
+    }
+    #drop.over { border-color: #2563eb; background: #eff6ff; }
+    #drop .placeholder {
+      height: 168px; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; gap: 8px; font-size: 14px; text-align: center;
+    }
+    #preview { display: none; width: 100%; height: 168px; object-fit: cover; }
+    #drop .hint { display: none; padding: 10px 14px; align-items: center; gap: 8px; font-size: 13px; }
+    #drop.has-image .placeholder { display: none; }
+    #drop.has-image #preview { display: block; }
+    #drop.has-image .hint { display: flex; }
+
+    .topk { display: flex; align-items: center; justify-content: space-between; }
+    .topk label { font-size: 14px; font-weight: 500; }
+    .stepper { display: flex; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden; }
+    .stepper button {
+      width: 36px; height: 36px; border: 0; background: #f8fafc; font: inherit; font-size: 18px;
+      color: #475569; cursor: pointer;
+    }
+    .stepper button:hover { background: #f1f5f9; }
+    .stepper input {
+      width: 44px; height: 36px; border: 0; border-left: 1px solid #e2e8f0;
+      border-right: 1px solid #e2e8f0; text-align: center; font: inherit; font-size: 14px;
+      font-weight: 600; -moz-appearance: textfield;
+    }
+    .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+    #results { display: none; flex-direction: column; gap: 10px; }
+    #results.shown { display: flex; }
+    #list { display: flex; flex-direction: column; gap: 10px; }
+    .guess {
+      padding: 12px 14px; border: 1px solid #e2e8f0; border-radius: 12px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .guess .row { display: flex; align-items: center; gap: 10px; }
+    .guess .rank {
+      width: 22px; height: 22px; border-radius: 50%; background: #2563eb; color: #fff;
+      font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+    }
+    .guess .coords { flex: 1; font-size: 14px; font-variant-numeric: tabular-nums; }
+    .guess .pct { font-size: 14px; font-weight: 600; color: #1d4ed8; }
+    .guess .gmaps {
+      width: 28px; height: 28px; margin: -3px -6px -3px 0; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center; color: #64748b;
+    }
+    .guess .gmaps:hover { background: rgba(15, 23, 42, 0.06); color: #0f172a; }
+    .guess .bar { height: 6px; border-radius: 3px; background: #e2e8f0; }
+    .guess .fill { height: 100%; border-radius: 3px; background: #2563eb; }
+    .guess.top { border-color: #fecaca; background: #fef2f2; }
+    .guess.top .rank, .guess.top .fill { background: #dc2626; }
+    .guess.top .pct { color: #b91c1c; font-weight: 700; }
+    .guess.top .bar { background: #fee2e2; }
+
+    #status { font-size: 14px; color: #475569; }
+    #status.error { color: #b91c1c; }
+    .note { margin: auto 0 0; font-size: 12px; color: #64748b; }
+
+    @media (max-width: 700px) {
+      body { flex-direction: column; height: auto; }
+      #side { width: auto; border-right: 0; border-bottom: 1px solid #e2e8f0; }
+      #map { min-height: 60vh; }
+    }
+  </style>
+</head>
+<body>
+  <div id="side">
+    <div class="brand">
+      <div class="logo">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+      </div>
+      <div>
+        <h1>Place In Sight</h1>
+        <p>Where was this photo taken?</p>
+      </div>
+    </div>
+
+    <button type="button" id="drop">
+      <div class="placeholder">
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>
+        Drop an image here<br>or click to choose one
+      </div>
+      <img id="preview" alt="Uploaded photo">
+      <div class="hint">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>
+        Drop another image or click to choose
+      </div>
+    </button>
+    <input id="file" type="file" accept="image/*" hidden>
+
+    <div class="topk">
+      <label for="topk">Number of guesses</label>
+      <div class="stepper">
+        <button type="button" id="less" aria-label="Fewer guesses">−</button>
+        <input id="topk" type="number" value="5" min="1" max="100">
+        <button type="button" id="more" aria-label="More guesses">+</button>
+      </div>
+    </div>
+
+    <div id="status"></div>
+    <div id="results">
+      <div id="list"></div>
+    </div>
+
+    <p class="note">Confidence = chance the photo was taken within 100 km.</p>
+  </div>
+  <div id="map"></div>
+
+  <script>
+    const map = L.map("map", { worldCopyJump: true }).setView([20, 0], 2);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "&copy; OpenStreetMap contributors",
+    }).addTo(map);
+    const layer = L.layerGroup().addTo(map);
+
+    const drop = document.getElementById("drop");
+    const fileInput = document.getElementById("file");
+    const topk = document.getElementById("topk");
+    const status = document.getElementById("status");
+    const preview = document.getElementById("preview");
+    const results = document.getElementById("results");
+    const list = document.getElementById("list");
+    let lastFile = null;
+
+    drop.onclick = () => fileInput.click();
+    fileInput.onchange = () => fileInput.files[0] && run(fileInput.files[0]);
+    drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("over"); };
+    drop.ondragleave = () => drop.classList.remove("over");
+    drop.ondrop = (e) => {
+      e.preventDefault();
+      drop.classList.remove("over");
+      if (e.dataTransfer.files[0]) run(e.dataTransfer.files[0]);
+    };
+
+    // Re-run the same image when top_k changes.
+    function setTopK(k) {
+      topk.value = Math.min(100, Math.max(1, k));
+      if (lastFile) run(lastFile);
+    }
+    document.getElementById("less").onclick = () => setTopK(+topk.value - 1);
+    document.getElementById("more").onclick = () => setTopK(+topk.value + 1);
+    topk.onchange = () => setTopK(+topk.value || 1);
+
+    function showStatus(text, isError = false) {
+      status.textContent = text;
+      status.classList.toggle("error", isError);
+    }
+
+    async function run(file) {
+      lastFile = file;
+      preview.src = URL.createObjectURL(file);
+      drop.classList.add("has-image");
+      showStatus("Predicting…");
+
+      const form = new FormData();
+      form.append("image", file);
+      form.append("top_k", topk.value);
+      const res = await fetch("/predict", { method: "POST", body: form });
+      const data = await res.json();
+      if (!res.ok) { showStatus(data.error, true); return; }
+      showStatus("");
+
+      layer.clearLayers();
+      // Most confident first, so smaller circles stay visible on top. Area ∝ confidence.
+      data.predictions.forEach((p, i) => {
+        L.circleMarker([p.lat, p.lon], {
+          radius: 4 + 40 * Math.sqrt(p.confidence),
+          color: i === 0 ? "#dc2626" : "#2563eb",
+          weight: 1,
+          fillOpacity: 0.4,
+        }).bindTooltip(`#${i + 1}: ${p.confidence.toFixed(2)}`).addTo(layer);
+      });
+
+      list.replaceChildren(...data.predictions.map(guessCard));
+      results.classList.add("shown");
+    }
+
+    function guessCard(p, i) {
+      const pct = Math.round(p.confidence * 100);
+      const card = document.createElement("div");
+      card.className = i === 0 ? "guess top" : "guess";
+      card.innerHTML = `
+        <div class="row">
+          <span class="rank">${i + 1}</span>
+          <span class="coords">${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}</span>
+          <span class="pct">${pct}%</span>
+          <a class="gmaps" href="${gmapsUrl(p)}" target="_blank" rel="noopener"
+             title="Open in Google Maps" aria-label="Open guess ${i + 1} in Google Maps">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>
+          </a>
+        </div>
+        <div class="bar"><div class="fill" style="width: ${pct}%"></div></div>`;
+      // A separate window rather than a tab; middle-click still opens a tab.
+      card.querySelector(".gmaps").onclick = (e) => {
+        e.preventDefault();
+        window.open(gmapsUrl(p), "_blank", "popup,width=1100,height=750");
+      };
+      return card;
+    }
+
+    function gmapsUrl(p) {
+      return `https://www.google.com/maps?q=${p.lat.toFixed(6)},${p.lon.toFixed(6)}`;
+    }
+  </script>
+</body>
+</html>
