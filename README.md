@@ -3,6 +3,21 @@
 Find where a photo was taken. Drop an image into the web app and it shows its best
 guesses on a map, each with a confidence score.
 
+![Place In Sight: a photo from Madrid with its five guesses listed and drawn on the map](assets/screenshot.png)
+
+## Live demo
+
+Try it at **https://place-in-sight-latest.onrender.com/**
+
+The demo runs on Render's free tier, a small instance with a tenth of a CPU and 512 MB of
+RAM, so expect:
+
+- **about 1 minute to start** when it has been idle (free instances sleep after 15 minutes
+  without visitors)
+- **about 20 seconds per photo**, because of the small CPU
+- **somewhat worse results than running it locally.** The original GeoCLIP model needs
+  about 3.3 GB of RAM, so the demo runs a compressed version small enough to fit.
+
 ## How it works
 
 Place In Sight is built on [GeoCLIP](https://github.com/VicenteVivan/geo-clip), a model
@@ -24,7 +39,8 @@ uv run frontend/app.py     # start the app
 
 Open http://localhost:5000 and drop a photo onto the page, or click to choose one. The
 first start downloads the GeoCLIP weights (about 1.7 GB); later starts take a few seconds.
-A GPU is used if one is available, otherwise the model runs on the CPU.
+The model needs about 3.3 GB of RAM. A GPU is used if one is available, otherwise the
+model runs on the CPU.
 
 In the app you can:
 
