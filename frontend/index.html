@@ -178,17 +178,30 @@
       status.classList.toggle("error", isError);
     }
 
+    let lastUpload = null;
+    let latestRequest = 0;
+
     async function run(file) {
-      lastFile = file;
-      preview.src = URL.createObjectURL(file);
-      drop.classList.add("has-image");
+      const request = ++latestRequest;
+      if (file !== lastFile) {
+        lastFile = file;
+        preview.src = URL.createObjectURL(file);
+        drop.classList.add("has-image");
+        // The old photo's guesses must not look like guesses for the new one.
+        layer.clearLayers();
+        list.replaceChildren();
+        results.classList.remove("shown");
+        lastUpload = await shrink(file);
+      }
       showStatus("Predicting…");
 
       const form = new FormData();
-      form.append("image", file);
+      form.append("image", lastUpload, "photo.png");
       form.append("top_k", topk.value);
       const res = await fetch("/predict", { method: "POST", body: form });
       const data = await res.json();
+      // A newer run started while this one waited: its photo or settings are outdated.
+      if (request !== latestRequest) return;
       if (!res.ok) { showStatus(data.error, true); return; }
       showStatus("");
 
@@ -205,6 +218,29 @@
 
       list.replaceChildren(...data.predictions.map(guessCard));
       results.classList.add("shown");
+    }
+
+    // The model only sees a 224 px center crop, so a photo is sent with its shortest side at
+    // most 512 px: a fast upload, and little memory on the server.
+    const MAX_SHORT_SIDE = 512;
+
+    async function shrink(file) {
+      let bitmap;
+      try {
+        bitmap = await createImageBitmap(file);  // applies the photo's EXIF rotation
+      } catch {
+        return file;  // a format the browser can't draw: let the server decide
+      }
+      const scale = Math.min(1, MAX_SHORT_SIDE / Math.min(bitmap.width, bitmap.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(bitmap.width * scale);
+      canvas.height = Math.round(bitmap.height * scale);
+      const ctx = canvas.getContext("2d");
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      bitmap.close();
+      // PNG, not JPEG: compression artifacts shift close-call guesses.
+      return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
     }
 
     function guessCard(p, i) {

@@ -18,13 +18,19 @@ least 100 km apart, sorted most confident first.
 Requires Python 3.14 and [uv](https://docs.astral.sh/uv/).
 
 ```bash
-uv sync                    # install dependencies
-uv run frontend/app.py     # start the app
+uv sync                                 # install dependencies
+uv run scripts/export_geoclip_onnx.py   # once: export the model to artifacts/
+uv run frontend/app.py                  # start the app
 ```
 
-Open http://localhost:5000 and drop a photo onto the page, or click to choose one. The
-first start downloads the GeoCLIP weights (about 1.7 GB); later starts take a few seconds.
-A GPU is used if one is available, otherwise the model runs on the CPU.
+Open http://localhost:5000 and drop a photo onto the page, or click to choose one.
+
+The app runs GeoCLIP with onnxruntime on the CPU, without torch, so it fits on a small
+server (about 500 MB of memory). The export downloads the original GeoCLIP weights (about
+1.7 GB) and writes a compressed copy (about 380 MB): CLIP's image encoder with 8-bit
+weights, and the gallery's location embeddings, precomputed once. On the photos in `data/`
+it gives the same top guess as the original model, with confidences within a few percent;
+`uv run scripts/compare_models.py` checks this.
 
 In the app you can:
 
@@ -59,7 +65,12 @@ src/place_in_sight/
   geo.py                     # great-circle distance and coordinate helpers
   models/
     base.py                  # GeoModel interface and GeoPrediction result
-    geoclip_cluster.py       # GeoCLIP with 100 km clustering
+    clustering.py            # 100 km clustering of gallery probabilities
+    geoclip_cluster.py       # original GeoCLIP (torch)
+    geoclip_onnx.py          # GeoCLIP exported to ONNX, used by the app
+scripts/
+  export_geoclip_onnx.py     # writes the ONNX model files to artifacts/
+  compare_models.py          # checks the ONNX model against the original
 frontend/
   app.py                     # Flask server
   index.html                 # upload page and map

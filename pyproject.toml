@@ -23,7 +23,10 @@ classifiers = [
 ]
 dependencies = [
     "flask>=3.1.3",
-    "geoclip>=1.3.0",
+    "gunicorn>=27.0.1",
+    "numpy>=2.5.5",
+    "onnxruntime>=1.32.0",
+    "pillow>=13.0.0",
 ]
 
 [project.urls]
@@ -38,6 +41,16 @@ dev = [
     "pytest-cov>=7.0",
     "ruff>=0.14",
 ]
+# Only needed to export the model (scripts/export_geoclip_onnx.py) and to run the original
+# torch model; the app itself runs without them.
+export = [
+    "geoclip>=1.3.0",
+    "onnx>=1.23.2",
+    "onnxscript>=0.7.2",
+]
+
+[tool.uv]
+default-groups = ["dev", "export"]
 
 # --------------------------------------------------------------------------- #
 # Ruff
@@ -79,7 +92,7 @@ warn_unreachable = true
 files = ["src"]
 
 [[tool.mypy.overrides]]
-module = ["geoclip", "geoclip.*"]
+module = ["geoclip", "geoclip.*", "onnxruntime", "onnxruntime.*"]
 ignore_missing_imports = true
 
 # --------------------------------------------------------------------------- #

@@ -225,3 +225,6 @@ __marimo__/
 
 # Data
 data/
+
+# Exported model files (scripts/export_geoclip_onnx.py)
+artifacts/

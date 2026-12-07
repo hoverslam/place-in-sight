@@ -1,0 +1,11 @@
+# Allowlist: send only what the image needs.
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!LICENSE
+!src/
+!frontend/
+!artifacts/geoclip-onnx/
+artifacts/geoclip-onnx/reference.json
+**/__pycache__
